@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เกมจับคู่พินอิน | Hanyu Match Game</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;700;800&family=Noto+Sans+SC:wght@700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    
+    <style>
+        /* ======================================= */
+        /* === 0. GLOBAL & FONT STYLES === */
+        /* ======================================= */
+        :root {
+            --color-primary: #C62828; /* แดงเข้ม */
+            --color-secondary: #FFC107; /* เหลืองทอง */
+            --color-accent: #1565C0; /* น้ำเงินเข้ม */
+            --color-match: #388E3C; /* เขียว */
+            --color-bg-light: #FFEBEE; /* ชมพูอ่อนมาก */
+            
+            /* --- Chinese Inspired Gradients --- */
+            /* แดงทองและงาช้างสำหรับหน้าเริ่มต้น/คะแนน */
+            --chinese-gradient-crimson-gold: linear-gradient(145deg, #8B0000 0%, #FFD700 50%, #FFFDD0 100%); 
+            /* ฟ้าคราม-เขียวหยกสำหรับหน้าเกม */
+            --chinese-gradient-jade-blue: linear-gradient(145deg, #66CDAA 0%, #4682B4 100%);
+
+            /* --- SVG Patterns for Chinese Look --- */
+            /* ลายเมฆมงคลและลายประดับ (Red-Gold Theme) */
+            --pattern-auspicious-clouds: url('data:image/svg+xml;utf8,<svg width="100%" height="100%" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="%238B0000" offset="0%25"/><stop stop-color="%23FFD700" offset="100%25"/></linearGradient></defs><rect x="0" y="0" width="100" height="100" fill="transparent"/><path d="M 10 50 Q 20 30, 40 30 T 70 50 Q 80 70, 60 70 T 30 50 Q 20 30, 10 50 Z" fill="url(%23g)" fill-opacity="0.1" /><path d="M 50 10 Q 60 0, 70 10 T 90 30 Q 80 40, 70 30 T 50 10 Z" fill="url(%23g)" fill-opacity="0.08" /><path d="M 20 80 Q 30 70, 40 80 T 60 90 Q 50 100, 40 90 T 20 80 Z" fill="url(%23g)" fill-opacity="0.09" /></svg>');
+            
+            /* ลายภูเขาและต้นไผ่ (Jade-Blue Theme) */
+            --pattern-mountains-bamboo: url('data:image/svg+xml;utf8,<svg width="100%" height="100%" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="%234682B4" offset="0%25"/><stop stop-color="%2366CDAA" offset="100%25"/></linearGradient></defs><rect x="0" y="0" width="100" height="100" fill="transparent"/><path d="M 0 80 L 25 50 L 50 80 L 75 50 L 100 80 V 100 H 0 Z" fill="url(%23g)" fill-opacity="0.15"/><path d="M 10 70 Q 15 60, 20 70 V 90 Q 15 100, 10 90 Z M 80 65 Q 85 55, 90 65 V 85 Q 85 95, 80 85 Z" fill="url(%23g)" fill-opacity="0.12"/></svg>');
+        }
+
+        body {
+            font-family: 'Kanit', 'Arial', sans-serif;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex; 
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow-x: hidden;
+            
+            /* Chinese Red-Gold Theme with Auspicious Clouds Pattern for default */
+            background: var(--chinese-gradient-crimson-gold);
+            background-image: var(--pattern-auspicious-clouds);
+            background-size: 400px 400px, cover; /* ขนาดของลาย, ขนาดของ gradient */
+            background-position: center center, center center;
+            background-repeat: repeat, no-repeat;
+            background-blend-mode: multiply; /* ผสานลายกับ gradient ให้ดูโบราณ */
+            transition: background 1.0s ease-in-out;
+        }
+
+        /* Game screen specific background - Jade-Blue Theme with Mountains/Bamboo Pattern */
+        body.game-active {
+            background: var(--chinese-gradient-jade-blue);
+            background-image: var(--pattern-mountains-bamboo);
+            background-size: 600px 600px, cover; 
+            background-position: center bottom, center center; /* ลายอยู่ด้านล่าง */
+            background-repeat: no-repeat, no-repeat;
+            background-blend-mode: soft-light; /* ผสานลายให้ดูเบาและโปร่งใส */
+        }
+
+        /* --------------------------------------- */
+        /* === 1 & 2 & 4. FULL SCREEN CONTAINERS (Welcome, Name, Scoreboard) === */
+        /* --------------------------------------- */
+        .full-screen-container {
+            position: fixed; 
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            display: none; 
+            justify-content: center; 
+            align-items: center; 
+            width: 100%; 
+            height: 100vh; 
+            background: transparent; 
+            z-index: 100;
+            overflow-y: auto; 
+            padding: 20px 0;
+        }
+
+        .screen-box {
+            background-color: rgba(255, 255, 255, 0.85); 
+            padding: 40px;
+            border-radius: 25px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            max-width: 550px; 
+            width: 90%;
+            border-top: 5px solid var(--color-primary); 
+            animation: fadeIn 0.8s ease-out;
+            backdrop-filter: blur(10px); 
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .chinese-character-logo {
+            font-family: 'Noto Sans SC', sans-serif;
+            font-size: 8em;
+            color: var(--color-primary);
+            margin-bottom: 10px;
+            display: inline-block;
+            text-shadow: 5px 5px 10px rgba(0, 0, 0, 0.15);
+            transform: rotate(-3deg);
+            animation: bounceIn 1.5s cubic-bezier(0.68, -0.55, 0.27, 1.55) forwards;
+        }
+
+        @keyframes bounceIn {
+            0% { transform: scale(0.2) rotate(0deg); opacity: 0; }
+            70% { transform: scale(1.1) rotate(-5deg); opacity: 1; }
+            100% { transform: scale(1) rotate(-3deg); }
+        }
+        
+        .screen-box h1 {
+            color: var(--color-primary); 
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 800;
+        }
+        
+        .screen-box p {
+            font-size: 1.1em;
+            color: #555;
+            margin-bottom: 30px; 
+        }
+
+        /* --- Input Field Style --- */
+        #player-name-input {
+            padding: 15px;
+            font-size: 1.3em;
+            width: 80%;
+            max-width: 350px;
+            display: block; 
+            margin: 20px auto; 
+            border: 3px solid #ccc; 
+            border-radius: 10px;
+            text-align: center;
+            font-family: 'Kanit', sans-serif;
+            outline: none;
+            transition: border-color 0.3s, box-shadow 0.3s;
+            font-weight: 600;
+        }
+        
+        #player-name-input:focus {
+            border-color: var(--color-accent);
+            box-shadow: 0 0 10px rgba(21, 101, 192, 0.3);
+        }
+
+        /* --- Button Style (General) --- */
+        .primary-button {
+            background-color: var(--color-primary);
+            color: white;
+            padding: 15px 35px;
+            font-size: 1.3em;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.2s, box-shadow 0.3s;
+            box-shadow: 0 6px 15px rgba(198, 40, 40, 0.4);
+            font-weight: 700;
+            display: block; 
+            margin: 25px auto 0; 
+            width: 80%;
+            max-width: 300px;
+        }
+
+        .primary-button:hover {
+            background-color: #A00000;
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(198, 40, 40, 0.6);
+        }
+        
+        .primary-button i {
+            margin-right: 10px;
+        }
+
+        /* --- Scoreboard Specific Styles (หน้า 4) --- */
+        #scoreboard-screen h2 {
+            color: var(--color-accent);
+            margin-top: 25px;
+            font-size: 1.8em;
+            font-weight: 700;
+        }
+        
+        #scoreboard-list-container {
+            max-height: 45vh; 
+            overflow-y: auto;
+            border: 1px solid #eee;
+            border-radius: 10px;
+            margin-top: 15px;
+            background-color: #fff;
+        }
+        
+        #scoreboard-list {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        #scoreboard-list th, #scoreboard-list td {
+            padding: 15px 8px;
+            border-bottom: 1px solid #f0f0f0;
+            text-align: center;
+            font-size: 1.0em;
+        }
+
+        #scoreboard-list th {
+            background-color: var(--color-accent);
+            color: white;
+            font-weight: 700;
+            position: sticky;
+            top: 0;
+            box-shadow: 0 2px 2px rgba(0, 0, 0, 0.1);
+        }
+
+        #scoreboard-list tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        
+        #scoreboard-list tr.highlight-row {
+            background-color: #fff8e1; 
+            font-weight: 600;
+        }
+        
+        #scoreboard-list tr:hover {
+            background-color: #e3f2fd; 
+        }
+        
+        .scoreboard-buttons {
+            display: flex;
+            flex-wrap: wrap; 
+            justify-content: center;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .action-button { 
+            color: white;
+            padding: 12px 20px;
+            font-size: 1.1em;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.2s, box-shadow 0.3s;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            font-weight: 600;
+        }
+        
+        .action-button.success { background-color: #4CAF50; }
+        .action-button.danger { background-color: #F44336; }
+        .action-button.back { background-color: #9E9E9E; }
+        
+        .action-button:hover { transform: translateY(-2px); box-shadow: 0 6px 15px rgba(0, 0, 0, 0.2); }
+        
+        .final-stats-box {
+            background-color: #f7f7f7;
+            border-radius: 10px;
+            padding: 15px 20px;
+            margin-bottom: 20px;
+            border-left: 5px solid var(--color-primary);
+        }
+        
+        .final-stats-box p {
+            margin: 5px 0;
+            font-size: 1.2em;
+            color: #333;
+            font-weight: 600;
+        }
+        
+        /* --------------------------------------- */
+        /* === 3. GAME SCREEN STYLES === */
+        /* --------------------------------------- */
+        #game-screen {
+            display: none; 
+            width: 100%; 
+            max-width: 1100px;
+            padding: 20px;
+        }
+        
+        .game-container {
+            width: 100%; max-width: 100%; text-align: center; background: rgba(255, 255, 255, 0.85); 
+            padding: 40px; border-radius: 25px; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15); 
+            animation: slideInDown 0.8s ease-out;
+            backdrop-filter: blur(10px); 
+        }
+
+        @keyframes slideInDown {
+            from { opacity: 0; transform: translateY(-50px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        #game-screen h1 { 
+            color: var(--color-primary); margin-bottom: 5px; font-size: 2.8em; font-weight: 800;
+        }
+        
+        .player-info {
+            font-size: 1.2em;
+            color: var(--color-accent);
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+        
+        .instruction {
+            font-size: 1.1em;
+            color: #666;
+            margin-bottom: 25px;
+            font-weight: 400;
+        }
+        
+        .stats-bar { 
+            display: flex; justify-content: space-around; width: 100%; margin-bottom: 30px; 
+            padding: 15px 20px; background-color: var(--color-bg-light); border-radius: 15px; 
+            box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.05); 
+        }
+        .stat-item { 
+            font-size: 1.3em; color: var(--color-accent); font-weight: 700; 
+            display: flex; align-items: center; gap: 10px; 
+        }
+        .stat-item i { color: var(--color-primary); }
+
+        /* Progress Bar */
+        .progress-container {
+            width: 80%;
+            max-width: 600px;
+            margin: 0 auto 30px;
+            background-color: #eee;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.2);
+        }
+        .progress-bar {
+            height: 30px;
+            width: 0%;
+            background-color: #D84315; 
+            color: white;
+            text-align: center;
+            line-height: 30px;
+            font-weight: 700;
+            font-size: 1.1em;
+            transition: width 0.5s ease-out, background-color 0.3s;
+            border-radius: 20px 0 0 20px;
+        }
+        
+        /* Game Board */
+        .board { 
+            display: grid; 
+            /* ปรับให้การ์ดมีขนาดพอดีและเป็นระเบียบมากขึ้น (เน้น 4 คอลัมน์สำหรับเดสก์ท็อป) */
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); 
+            gap: 20px; 
+            padding: 20px; 
+            background-color: #fcfcfc;
+            border-radius: 15px;
+            border: 1px solid #f0f0f0;
+            justify-content: center; /* NEW: จัดให้อยู่ตรงกลางแนวนอน */
+            max-width: 960px; /* NEW: กำหนด Max-width เพื่อความสวยงาม */
+            margin: 0 auto; /* NEW: จัดให้อยู่ตรงกลาง */
+        }
+        
+        .card { 
+            color: white; 
+            padding: 15px 10px; /* ปรับ Padding เล็กน้อย */
+            border-radius: 15px; 
+            cursor: pointer; 
+            user-select: none; 
+            font-weight: 700; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            min-height: 100px; /* NEW: ปรับความสูงขั้นต่ำ */
+            transition: transform 0.3s ease, box-shadow 0.3s ease, background-color 0.3s ease; 
+            position: relative; 
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.2); 
+            transform-style: preserve-3d;
+            animation: cardAppear 0.5s ease-out forwards;
+            line-height: 1.3;
+            /* NEW: จัดเรียงคำให้อยู่ตรงกลางการ์ด */
+            text-align: center; 
+            word-break: break-word; /* ป้องกันคำยาวทะลุขอบ */
+        }
+        
+        .card.pinyin-card { 
+            background-color: var(--color-accent); 
+            font-family: 'Noto Sans SC', sans-serif;
+            font-size: 1.7em; /* NEW: พินอินขนาดใหญ่ขึ้น */
+            font-weight: 700;
+        } 
+        .card.thai-card { 
+            background-color: var(--color-secondary); 
+            color: #333; 
+            font-family: 'Kanit', sans-serif;
+            font-weight: 600;
+            font-size: 1.2em; /* NEW: คำไทยขนาดกลาง */
+        } 
+        
+        .card.flipped { 
+            background-color: var(--color-primary); 
+            color: white; 
+            transform: scale(1.05); 
+            box-shadow: 0 12px 25px rgba(0, 0, 0, 0.5); 
+            z-index: 10;
+        }
+
+        .card.matched { 
+            background-color: var(--color-match); 
+            color: white; 
+            cursor: default; 
+            opacity: 1; 
+            pointer-events: none; 
+            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.1); 
+            animation: matchEffect 0.5s ease-out forwards; 
+            font-size: 1.1em !important;
+            transform: scale(0.95);
+        }
+        
+        .card.no-match-effect {
+            animation: shake 0.4s;
+            border: 3px solid #FF5252;
+        }
+        
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+            100% { transform: translateX(0); }
+        }
+
+
+        /* Buttons in Game Screen */
+        .button-group {
+            margin-top: 30px;
+            display: flex;
+            justify-content: center;
+            gap: 20px; 
+        }
+
+        .game-button {
+            background-color: #00BCD4; 
+            color: white;
+            padding: 12px 25px;
+            font-size: 1.2em;
+            border: none;
+            border-radius: 25px; 
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+            transition: background-color 0.3s, transform 0.2s;
+            font-weight: 600;
+            width: 48%; 
+            max-width: 280px;
+        }
+
+        .game-button.new-game { background-color: var(--color-primary); }
+        .game-button.shuffle { background-color: var(--color-accent); }
+
+        .game-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .game-button i {
+            margin-right: 8px;
+        }
+
+        /* --------------------------------------- */
+        /* === RESPONSIVE ADJUSTMENTS === */
+        /* --------------------------------------- */
+        @media (max-width: 992px) {
+            /* ปรับให้แสดง 3 คอลัมน์ เมื่อหน้าจอขนาดกลาง */
+            .board { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 15px; }
+            .card { min-height: 80px; font-size: 1.0em; }
+            .card.pinyin-card { font-size: 1.6em; }
+            .game-container { padding: 30px 20px; }
+            .stats-bar { font-size: 1.1em; }
+            .stat-item { font-size: 1.1em; gap: 5px; }
+            .button-group { gap: 10px; }
+            body { background-size: 300px 300px, cover; } 
+            body.game-active { background-size: 400px 400px, cover; }
+        }
+
+        @media (max-width: 576px) {
+            .screen-box { padding: 25px; }
+            .chinese-character-logo { font-size: 6em; }
+            .screen-box h1 { font-size: 2em; }
+            
+            .board { 
+                /* ปรับให้แสดง 3 คอลัมน์ เมื่อหน้าจอเล็ก */
+                grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); 
+                gap: 8px; 
+                padding: 10px;
+            }
+            .card { min-height: 60px; font-size: 0.9em; padding: 10px 5px; border-radius: 8px; }
+            .card.pinyin-card { font-size: 1.4em; } /* พินอินยังใหญ่ */
+            
+            .stats-bar { flex-direction: column; gap: 10px; }
+            .stat-item { justify-content: center; }
+            
+            .button-group {
+                flex-direction: column; 
+                gap: 10px;
+            }
+            .game-button {
+                width: 90%;
+                max-width: none;
+                font-size: 1em;
+            }
+            
+            .scoreboard-buttons .action-button {
+                flex: 1 1 100%; 
+                max-width: none;
+            }
+            #scoreboard-list th, #scoreboard-list td { padding: 10px 5px; font-size: 0.9em; }
+
+            body { background-size: 200px 200px, cover; }
+            body.game-active { background-size: 300px 300px, cover; }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="welcome-screen" class="full-screen-container" style="display: flex;">
+        <div class="screen-box">
+            <div class="chinese-character-logo">学</div> 
+            <h1>เกมจับคู่พินอิน</h1>
+            <p>ยินดีต้อนรับ! มาเริ่มต้นการเรียนรู้ภาษาจีนด้วยการจับคู่คำศัพท์พินอินกับคำอ่านไทยกันเถอะ</p>
+            
+            <button class="primary-button" onclick="showNameInputScreen()">
+                <i class="fas fa-arrow-right"></i> เริ่มต้นเล่น
+            </button>
+        </div>
+    </div>
+
+
+    <div id="name-input-screen" class="full-screen-container">
+        <div class="screen-box">
+            <h1><i class="fas fa-user-edit"></i> ชื่อผู้เล่น</h1>
+            <p>กรุณาใส่ชื่อของคุณเพื่อเริ่มเกมจับคู่</p>
+            
+            <input type="text" id="player-name-input" placeholder="ใส่ชื่อของคุณที่นี่..." maxlength="15">
+            
+            <button class="primary-button" id="start-game-button" onclick="startGameFromInput()">
+                <i class="fas fa-play"></i> ลุย! เริ่มเกม
+            </button>
+        </div>
+    </div>
+
+
+    <div id="game-screen">
+        <div class="game-container">
+            <h1><i class="fas fa-brain"></i> Hanyu Match Game</h1>
+            
+            <div class="player-info">
+                <i class="fas fa-user"></i> ผู้เล่น: <span id="player-name-display"></span>
+            </div>
+
+            <p class="instruction">คลิกจับคู่การ์ด <strong style="color: var(--color-accent);">พินอิน (สีน้ำเงิน)</strong> กับการ์ด <strong style="color: var(--color-secondary);">คำอ่านไทย (สีทอง)</strong></p>
+            
+            <div class="stats-bar">
+                <div class="stat-item"><i class="fas fa-star"></i> คะแนน: <span id="score">0</span></div>
+                <div class="stat-item"><i class="fas fa-redo"></i> จำนวนครั้ง: <span id="moves-count">0</span></div>
+                <div class="stat-item"><i class="fas fa-clock"></i> เวลา: <span id="timer">00:00</span></div>
+            </div>
+
+            <div class="progress-container">
+                <div class="progress-bar" id="progress-bar">0%</div>
+            </div>
+            
+            <div class="board" id="game-board">
+                </div>
+            
+            <div class="button-group">
+                <button onclick="startGame()" id="new-game-button" class="game-button new-game"><i class="fas fa-redo-alt"></i> เริ่มเกมใหม่</button>
+                <button onclick="startGame()" id="shuffle-button" class="game-button shuffle"><i class="fas fa-random"></i> สลับคำศัพท์ใหม่</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="scoreboard-screen" class="full-screen-container">
+        <div class="screen-box">
+            <h1><i class="fas fa-trophy"></i> สรุปผลการเล่น</h1>
+            
+            <p style="color: var(--color-primary); font-size: 1.2em; font-weight: bold;">🎉 ยอดเยี่ยมมาก! นี่คือผลลัพธ์ล่าสุดของคุณ 🎉</p>
+            
+            <div class="final-stats-box">
+                <p><i class="fas fa-star" style="color:var(--color-primary);"></i> คะแนนสุดท้าย: <span id="final-score-display" style="color: var(--color-primary);"></span></p>
+                <p><i class="fas fa-clock" style="color:var(--color-accent);"></i> เวลาที่ใช้: <span id="final-timer-display" style="color: var(--color-accent);"></span></p>
+                <p><i class="fas fa-redo" style="color:var(--color-match);"></i> จำนวนครั้งที่เปิด: <span id="final-moves-display" style="color: var(--color-match);"></span></p>
+            </div>
+
+            <h2><i class="fas fa-list-ol"></i> ตารางคะแนนสูงสุด (Top 20)</h2>
+            <div id="scoreboard-list-container">
+                <table id="scoreboard-list">
+                    <thead>
+                        <tr>
+                            <th>อันดับ</th>
+                            <th>ผู้เล่น</th>
+                            <th>คะแนน</th>
+                            <th>เวลา</th>
+                            <th>จำนวนครั้ง</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        </tbody>
+                </table>
+            </div>
+
+            <div class="scoreboard-buttons">
+                <button class="action-button success" onclick="showNameInputScreen()"><i class="fas fa-play"></i> เล่นอีกครั้ง</button>
+                <button class="action-button danger" onclick="clearScoreboard()"><i class="fas fa-trash-alt"></i> ล้างข้อมูลคะแนน</button>
+                <button class="action-button back" onclick="resetToWelcome()"><i class="fas fa-home"></i> กลับหน้าหลัก</button>
+            </div>
+        </div>
+    </div>
+
+
+    <audio id="match-sound" src="https://www.soundjay.com/misc/chime-bell-chime-03.wav" preload="auto"></audio> 
+    <audio id="nomatch-sound" src="https://www.soundjay.com/buttons/beep-06.wav" preload="auto"></audio>
+
+
+    <script>
+        // --- ตัวแปรและ Logic Game ---
+        let playerName = "ผู้เล่นไม่ระบุชื่อ";
+        const pinyinThaiPairs = {
+            "nǐ hǎo": "หนี-ห่าว", "xiè xie": "เซี่ย-เซียะ", "zài jiàn": "ไจ้-เจี้ยน",
+            "bà ba": "ป้า-ปะ", "mā ma": "มา-มะ", "chī fàn": "ชือ-ฟั่น",
+            "hē shuǐ": "เฮอ-ฉุ่ย", "duì bu qǐ": "ตุ้ย-ปู้-ฉี่", "méi guān xi": "เหมย-กวาน-สิ",
+            "tài hǎo le": "ไท่-ห่าว-เลอ", "wǒ": "หว่อ", "nǐ": "หนี่",
+            "tā": "ทา", "shì": "ซื่อ", "bú": "ปู้", "xuéxí": "เสวีย-สี",
+            "hàn yǔ": "ฮั่น-ยู่", "kāfēi": "คา-เฟย", "píng guǒ": "ผิง-กั่ว",
+            "yǒu": "โหย่ว", "shénme": "เสิน-เมอะ", "mǎi": "หม่าย"
+        };
+        const PAIRS_TO_USE = 12; // ใช้ 12 คู่ เพื่อให้มี 24 การ์ด
+        const board = document.getElementById('game-board');
+        const movesCountSpan = document.getElementById('moves-count');
+        const scoreSpan = document.getElementById('score');
+        const timerSpan = document.getElementById('timer');
+        const progressBar = document.getElementById('progress-bar');
+        const matchSound = document.getElementById('match-sound');
+        const nomatchSound = document.getElementById('nomatch-sound');
+        
+        let cards = []; 
+        let flippedCards = []; 
+        let matchedPairs = 0; 
+        let isChecking = false; 
+        let totalPairs = 0;
+        let moves = 0;
+        let score = 0;
+        let startTime;
+        let timerInterval;
+        
+        let finalScoreData = {}; 
+
+        // --- Utility Functions ---
+
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function playSound(soundElement) {
+            if (soundElement) {
+                soundElement.pause();
+                soundElement.currentTime = 0;
+                soundElement.play().catch(e => {});
+            }
+        }
+        
+        function formatTime(totalSeconds) {
+            const minutes = Math.floor(totalSeconds / 60);
+            const seconds = totalSeconds % 60;
+            return `${minutes < 10 ? '0' : ''}${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+        }
+        
+        // --- Game Core Logic ---
+        
+        function createBoard() {
+            stopTimer(); 
+            
+            const allKeys = Object.keys(pinyinThaiPairs);
+            const selectedKeys = allKeys.sort(() => 0.5 - Math.random()).slice(0, Math.min(PAIRS_TO_USE, allKeys.length)); 
+
+            cards = [];
+            selectedKeys.forEach(pinyin => {
+                const thaiPhonetic = pinyinThaiPairs[pinyin];
+                // เพิ่ม data-card-type เพื่อช่วยในการเช็คคู่
+                cards.push({ text: pinyin, matchId: pinyin, type: 'pinyin', matched: false });
+                cards.push({ text: thaiPhonetic, matchId: pinyin, type: 'thai', matched: false });
+            });
+
+            shuffle(cards); 
+
+            board.innerHTML = ''; 
+            matchedPairs = 0;
+            totalPairs = selectedKeys.length;
+            moves = 0;
+            score = 0;
+            
+            movesCountSpan.textContent = moves;
+            scoreSpan.textContent = score;
+            timerSpan.textContent = "00:00";
+            updateProgressBar();
+
+
+            cards.forEach((card, index) => {
+                const cardElement = document.createElement('div');
+                cardElement.classList.add('card');
+                cardElement.classList.add(card.type === 'pinyin' ? 'pinyin-card' : 'thai-card');
+                cardElement.textContent = card.text;
+                cardElement.dataset.index = index;
+                cardElement.dataset.matchId = card.matchId; 
+                cardElement.dataset.type = card.type;
+                cardElement.addEventListener('click', () => flipCard(cardElement));
+                board.appendChild(cardElement);
+            });
+
+            startTimer();
+        }
+
+        function flipCard(cardElement) {
+            const index = parseInt(cardElement.dataset.index);
+            const cardData = cards[index];
+
+            if (isChecking || cardData.matched || cardElement.classList.contains('flipped')) {
+                return;
+            }
+            
+            cardElement.classList.add('flipped');
+            flippedCards.push(cardElement);
+
+            if (flippedCards.length === 2) {
+                isChecking = true;
+                moves++;
+                movesCountSpan.textContent = moves;
+                
+                setTimeout(checkMatch, 800); 
+            }
+        }
+
+        function checkMatch() {
+            const [card1Element, card2Element] = flippedCards;
+            
+            const id1 = card1Element.dataset.matchId;
+            const type1 = card1Element.dataset.type;
+            const id2 = card2Element.dataset.matchId;
+            const type2 = card2Element.dataset.type;
+
+            // ตรวจสอบ: 1. มี Match ID เดียวกัน 2. ประเภทต้องต่างกัน (Pinyin vs Thai)
+            const isMatch = (id1 === id2) && (type1 !== type2); 
+
+            if (isMatch) {
+                // จับคู่ถูก
+                playSound(matchSound);
+                
+                card1Element.classList.remove('flipped'); 
+                card2Element.classList.remove('flipped');
+                
+                card1Element.classList.add('matched');
+                card2Element.classList.add('matched');
+                
+                cards[parseInt(card1Element.dataset.index)].matched = true;
+                cards[parseInt(card2Element.dataset.index)].matched = true;
+                matchedPairs++;
+                
+                score += 100;
+                
+                scoreSpan.textContent = score;
+                updateProgressBar();
+                
+                if (matchedPairs === totalPairs) {
+                    stopTimer();
+                    const finalTimeSeconds = Math.floor((new Date().getTime() - startTime) / 1000);
+                    
+                    finalScoreData = {
+                        score: score,
+                        time: formatTime(finalTimeSeconds),
+                        moves: moves
+                    };
+                    
+                    saveScore(finalScoreData.score, finalScoreData.time, finalScoreData.moves); 
+                    
+                    setTimeout(showScoreboardScreen, 1000); 
+                }
+
+            } else {
+                // จับคู่ผิด
+                playSound(nomatchSound);
+
+                card1Element.classList.add('no-match-effect');
+                card2Element.classList.add('no-match-effect');
+
+                score = Math.max(0, score - 20); 
+                
+                scoreSpan.textContent = score;
+
+                setTimeout(() => {
+                    card1Element.classList.remove('no-match-effect');
+                    card2Element.classList.remove('no-match-effect');
+                    card1Element.classList.remove('flipped');
+                    card2Element.classList.remove('flipped');
+                }, 500); 
+            }
+
+            flippedCards = [];
+            isChecking = false;
+        }
+        
+        function startTimer() {
+            startTime = new Date().getTime();
+            let totalSeconds = 0;
+            timerInterval = setInterval(() => {
+                totalSeconds++;
+                timerSpan.textContent = formatTime(totalSeconds);
+            }, 1000);
+        }
+        function stopTimer() { clearInterval(timerInterval); }
+
+        function updateProgressBar() {
+            const progress = (matchedPairs / totalPairs) * 100;
+            progressBar.style.width = `${progress}%`;
+            progressBar.textContent = `${Math.round(progress)}%`;
+            
+            if (progress === 100) {
+                progressBar.style.backgroundColor = '#2E7D32'; 
+            } else if (progress > 50) {
+                progressBar.style.backgroundColor = '#FFB300';
+            } else {
+                progressBar.style.backgroundColor = '#D84315';
+            }
+        }
+
+        function startGame() {
+            createBoard();
+        }
+
+
+        // --- ฟังก์ชันการจัดการหน้าจอ (Page Flow) ---
+
+        function hideAllScreens() {
+            document.querySelectorAll('.full-screen-container, #game-screen').forEach(el => {
+                el.style.display = 'none';
+            });
+            document.body.classList.remove('game-active');
+        }
+
+        function showNameInputScreen() {
+            hideAllScreens();
+            document.getElementById('name-input-screen').style.display = 'flex';
+        }
+
+        function startGameFromInput() {
+            const inputElement = document.getElementById('player-name-input');
+            let name = inputElement.value.trim() || "ผู้เล่นไม่ระบุชื่อ";
+            
+            playerName = name;
+            
+            hideAllScreens(); 
+            document.getElementById('game-screen').style.display = 'block'; 
+            document.body.classList.add('game-active'); // เพื่อเปลี่ยนพื้นหลังเป็นธีมเกม
+            
+            document.getElementById('player-name-display').textContent = playerName;
+            
+            startGame(); 
+        }
+
+        // --- ฟังก์ชัน Scoreboard (หน้า 4) ---
+
+        function getScores() {
+            const scoresJson = localStorage.getItem('pinyinMemoryScores');
+            return scoresJson ? JSON.parse(scoresJson) : [];
+        }
+
+        function saveScore(finalScore, finalTime, finalMoves) {
+            const newScore = {
+                name: playerName,
+                score: finalScore,
+                time: finalTime,
+                moves: finalMoves,
+                timestamp: new Date().toISOString()
+            };
+
+            const scores = getScores();
+            scores.push(newScore);
+
+            scores.sort((a, b) => {
+                if (b.score !== a.score) { return b.score - a.score; }
+                
+                const timeToSeconds = (timeStr) => {
+                    const parts = timeStr.split(':');
+                    return parseInt(parts[0]) * 60 + parseInt(parts[1]);
+                };
+                const timeA = timeToSeconds(a.time);
+                const timeB = timeToSeconds(b.time);
+
+                if (timeA !== timeB) { return timeA - timeB; }
+
+                return a.moves - b.moves; 
+            });
+
+            if (scores.length > 20) { scores.length = 20; }
+
+            localStorage.setItem('pinyinMemoryScores', JSON.stringify(scores));
+        }
+
+        function displayScoreboard() {
+            const scores = getScores();
+            const tbody = document.querySelector('#scoreboard-list tbody');
+            tbody.innerHTML = ''; 
+
+            document.getElementById('final-score-display').textContent = finalScoreData.score || 'N/A';
+            document.getElementById('final-timer-display').textContent = finalScoreData.time || 'N/A';
+            document.getElementById('final-moves-display').textContent = finalScoreData.moves || 'N/A';
+            
+            if (scores.length === 0) {
+                const row = tbody.insertRow();
+                const cell = row.insertCell();
+                cell.colSpan = 5;
+                cell.innerHTML = "<p style='color:#999; margin:10px 0;'>ยังไม่มีบันทึกคะแนน</p>";
+                return;
+            }
+
+            let lastScoreIndex = -1;
+            if (finalScoreData.score !== undefined) { 
+                 lastScoreIndex = scores.findIndex(s => 
+                    s.name === playerName && 
+                    s.score === finalScoreData.score && 
+                    s.time === finalScoreData.time &&
+                    s.moves === finalScoreData.moves
+                );
+            }
+            
+            scores.forEach((score, index) => {
+                const row = tbody.insertRow();
+                if (index === lastScoreIndex) {
+                    row.classList.add('highlight-row');
+                }
+                row.insertCell().textContent = index + 1; 
+                row.insertCell().textContent = score.name;
+                row.insertCell().textContent = score.score;
+                row.insertCell().textContent = score.time;
+                row.insertCell().textContent = score.moves;
+            });
+        }
+
+        function showScoreboardScreen() {
+            hideAllScreens();
+            displayScoreboard();
+            document.getElementById('scoreboard-screen').style.display = 'flex';
+        }
+        
+        function clearScoreboard() {
+            const confirmClear = confirm("⚠️ คุณต้องการลบข้อมูลคะแนนทั้งหมดหรือไม่? การดำเนินการนี้ไม่สามารถยกเลิกได้");
+            if (confirmClear) {
+                localStorage.removeItem('pinyinMemoryScores');
+                alert("✅ ข้อมูลคะแนนทั้งหมดถูกล้างแล้ว");
+                finalScoreData = {}; 
+                displayScoreboard(); 
+            }
+        }
+
+        function resetToWelcome() {
+            hideAllScreens();
+            document.getElementById('welcome-screen').style.display = 'flex';
+            // รีเซ็ตพื้นหลังกลับไปเป็นธีม Red-Gold เมื่อกลับหน้าหลัก
+            document.body.style.background = 'var(--chinese-gradient-crimson-gold)';
+            document.body.style.backgroundImage = 'var(--pattern-auspicious-clouds)';
+            document.body.style.backgroundSize = '400px 400px, cover';
+            document.body.style.backgroundPosition = 'center center, center center';
+            document.body.style.backgroundRepeat = 'repeat, no-repeat';
+            document.body.style.backgroundBlendMode = 'multiply';
+        }
+
+        // --- การเริ่มต้น (แสดงหน้า Welcome ก่อน) ---
+        document.addEventListener('DOMContentLoaded', () => {
+            hideAllScreens();
+            document.getElementById('welcome-screen').style.display = 'flex'; 
+        });
+    </script>
+
+</body>
+</html>
